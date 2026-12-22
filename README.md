@@ -8,6 +8,4 @@
 
 <img src="./assets/labguard.svg" width="100%" alt="labguard-ai: autonomous auditing agent for AI laboratory safety and compliance workflows."/>
 
-<img src="./assets/garden.svg" width="100%" alt="Contribution garden for the last 12 months. Busier weeks grow taller, brighter flowers."/>
-
 </div>
