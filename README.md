@@ -6,6 +6,6 @@
 
 <img src="./assets/skills.svg" width="100%" alt="Neural Garden, skills drawn as holographic flowers: Python, PyTorch, TensorFlow, AWS, Docker, Linux."/>
 
-<img src="./assets/labguard.svg" width="100%" alt="Featured project, labguard-ai: autonomous auditing agent for AI laboratory safety and compliance workflows."/>
+<img src="./assets/labguard.svg" width="100%" alt="Capstone project, labguard-ai: autonomous auditing agent for AI laboratory safety and compliance workflows. Private repo."/>
 
 </div>
