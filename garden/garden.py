@@ -1,7 +1,7 @@
 """Draws the contribution garden.
 
 1. Ask GitHub for the public contribution calendar.
-2. Turn each day into a plant. Busier days get taller, brighter flowers.
+2. Turn each week into a plant. Busier weeks get taller, brighter flowers.
 3. Put the plants into template.svg and save the result as assets/garden.svg.
 
 It uses only Python's standard library, so there is nothing to install.
@@ -14,18 +14,13 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 OUT = HERE.parent / "assets" / "garden.svg"
-WEEKS = 20
+ROWS, COLUMNS = 4, 13
+WEEKS = ROWS * COLUMNS  # one year
 
 GREEN, PINK, STEM, TEXT = "#39ff14", "#ff2f92", "#0f5c24", "#8fe6a3"
 
-# GitHub sorts each day into one of these five levels.
-LEVELS = {
-    "NONE": 0,
-    "FIRST_QUARTILE": 1,
-    "SECOND_QUARTILE": 2,
-    "THIRD_QUARTILE": 3,
-    "FOURTH_QUARTILE": 4,
-}
+# A week needs at least this many contributions to reach levels 1, 2, 3 and 4.
+STEPS = [1, 3, 8, 16]
 
 # level: (stem height, petal length, petal angles, outline, fill)
 FLOWERS = {
@@ -39,7 +34,7 @@ query($login: String!) {
   user(login: $login) {
     contributionsCollection {
       contributionCalendar {
-        weeks { contributionDays { weekday contributionCount contributionLevel } }
+        weeks { contributionDays { contributionCount } }
       }
     }
   }
@@ -63,6 +58,10 @@ def fetch_weeks(login, token):
     return calendar["weeks"][-WEEKS:]
 
 
+def count(week):
+    return sum(day["contributionCount"] for day in week["contributionDays"])
+
+
 def petal(length, width):
     """One petal, pointing up from 0,0."""
     return (
@@ -72,7 +71,7 @@ def petal(length, width):
 
 
 def plant(level):
-    """Draw one day. Level 0 is a seed, 1 is a bud, 2 to 4 are flowers."""
+    """Draw one week. Level 0 is a seed, 1 is a bud, 2 to 4 are flowers."""
     if level == 0:
         return f'<ellipse rx="5" ry="2.5" fill="{STEM}"/>'
     if level == 1:
@@ -90,36 +89,33 @@ def plant(level):
 
 
 def plants(weeks):
-    """Lay the days out as a garden bed: one row per weekday, one column per week."""
+    """Lay the weeks out as a garden bed, oldest at the back left, newest at the front right."""
     rng = random.Random(1)  # fixed seed, so the file changes only when the data does
     parts = []
-    for row in range(7):  # Sunday at the back, Saturday at the front
-        y = 204 + row * 37
-        spacing = 33 + row * 0.6
-        scale = 0.72 + row * 0.055
-        left = 400 - (WEEKS - 1) / 2 * spacing
-        line = f"M{left - 14:.0f} {y}H{left + (WEEKS - 1) * spacing + 14:.0f}"
+    for row in range(ROWS):
+        y = 226 + row * 70
+        spacing = 50 + row * 2
+        scale = 1 + row * 0.12
+        left = 400 - (COLUMNS - 1) / 2 * spacing
+        line = f"M{left - 30:.0f} {y}H{left + (COLUMNS - 1) * spacing + 30:.0f}"
         parts.append(
             f'<path d="{line}" stroke="{STEM}" stroke-width="2"/>'
             f'<path class="q" pathLength="100" style="--d:{rng.uniform(5, 8):.1f}s;--w:{-rng.uniform(0, 6):.1f}s" '
             f'd="{line}" stroke="{GREEN}" stroke-width="3" stroke-linecap="round"/>'
         )
-        for column, week in enumerate(weeks):
-            for day in week["contributionDays"]:
-                if day["weekday"] != row:
-                    continue
-                delay = 0.3 + column * 0.11 + row * 0.05
-                parts.append(
-                    f'<g transform="translate({left + column * spacing:.0f} {y}) scale({scale:.2f})">'
-                    f'<g class="f" style="--w:{delay:.2f}s">{plant(LEVELS[day["contributionLevel"]])}</g></g>'
-                )
+        for column, week in enumerate(weeks[row * COLUMNS : (row + 1) * COLUMNS]):
+            level = sum(count(week) >= step for step in STEPS)
+            delay = 0.3 + (row * COLUMNS + column) * 0.05
+            parts.append(
+                f'<g transform="translate({left + column * spacing:.0f} {y}) scale({scale:.2f})">'
+                f'<g class="f" style="--w:{delay:.2f}s">{plant(level)}</g></g>'
+            )
     return "".join(parts)
 
 
 def total(weeks):
     """Write the total. The template stores each digit as a shape named n0 to n9."""
-    count = sum(day["contributionCount"] for week in weeks for day in week["contributionDays"])
-    digits = str(count)
+    digits = str(sum(count(week) for week in weeks))
     step = 15.6
     shapes = "".join(f'<use href="#n{d}" x="{i * step:.1f}"/>' for i, d in enumerate(digits))
     return f'<g transform="translate(34 496)" fill="{TEXT}">{shapes}<use href="#nw" x="{(len(digits) + 1) * step:.1f}"/></g>'
