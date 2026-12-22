@@ -1,0 +1,40 @@
+# Adds a star to the pond when a visitor opens an issue called "Leave a star".
+name: Star pond
+
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch: # adds a "Run workflow" button on the Actions tab
+
+permissions:
+  contents: write # save the new picture
+  issues: write # close the visitor's issue
+
+concurrency: star-pond # one run at a time; each run picks up every waiting star
+
+jobs:
+  star:
+    # Skip issues that aren't about stars.
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.issue.title, 'Leave a star')
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }} # always start from the latest pond
+
+      - name: Draw the stars
+        run: python3 pond/pond.py draw
+
+      - name: Save the picture
+        run: |
+          git add pond/stars.json assets/pond.svg
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Add a star to the pond"
+          git push
+
+      - name: Close the finished requests
+        run: python3 pond/pond.py close
